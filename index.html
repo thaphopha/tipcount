@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<title>TipCount</title>
+<meta name="claude:search" content="TipCount, ein deutschsprachiger Punktezähler für Spieleabende. Man tippt auf das Spiel und die passende Ansicht öffnet sich: Wizard mit Vorhersagen und Stichen, Tutto mit Karten- und Würfelzähler, Flip 7 mit Kartenauswahl, Kniffel mit ganzem Block. Dazu Verlauf und Siegerliste. Vier illustrierte Kacheln in Schwarz, Gelb, Türkis und Rot. Auch: Spielblock, Punkteblock, score keeper.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffffff"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="TipCount"><meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
+
+<style>
+@font-face{font-family:Rubik;src:url(rubik.woff2) format("woff2");font-weight:300 900}
+@font-face{font-family:"Grenze Gotisch";src:url(grenze.woff2) format("woff2");font-weight:700}
+:root{color-scheme:light dark;--bg:#ffffff;--ink:#1d1626;--panel:#f0ecf4;--line:#d3cadb;--hot:#d92b1c;--onhot:#fff}
+@media(prefers-color-scheme:dark){:root{color-scheme:light dark;--bg:#17131d;--ink:#f7f2fb;--panel:#282130;--line:#4a4056;--hot:#d92b1c;--onhot:#fff}}
+body[data-v=wizard]{color-scheme:dark;--bg:#17181b;--ink:#f5f2ea;--panel:#2a2c31;--line:#4e515a;--hot:#e6bb4f;--onhot:#1c1606}
+body[data-v=kniffel]{color-scheme:light;--bg:#c8202b;--ink:#fff;--panel:#fff;--line:#e3cfd0;--hot:#c8202b;--onhot:#fff}
+[data-v=kniffel] .panel{color:#2a0b0e}[data-v=kniffel] .top button{color:#2a0b0e}
+body[data-v=flip7]{color-scheme:light;--bg:#25c1b8;--ink:#06292b;--panel:#fff;--line:#a9d9d5;--hot:#c4175a;--onhot:#fff}
+body[data-v=tutto]{color-scheme:light;--bg:#ffcf1f;--ink:#21160a;--panel:#fff;--line:#d9c480;--hot:#c9210f;--onhot:#fff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Rubik,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+main{max-width:1080px;margin:auto;padding:16px 16px 48px}
+h1,h2,p{margin:0}h1{font-size:clamp(32px,6vw,48px);line-height:1.05;font-weight:800}h2{font-size:22px;line-height:1.2}
+button,input{font:inherit;color:inherit}button{min-height:44px;border:0;border-radius:12px;background:var(--panel);padding:8px 14px;font-weight:500;cursor:pointer;touch-action:manipulation}
+button:disabled{opacity:.4;cursor:default}:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.go{background:var(--hot);color:var(--onhot);font-weight:700;font-size:18px;min-height:56px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.grow{flex:1}.num{font-variant-numeric:tabular-nums}.sm{font-size:14px}
+.badge{flex:none;display:inline-grid;place-items:center;width:32px;height:32px;border-radius:50%;color:#fff;font-weight:700;font-size:13px;letter-spacing:-.02em;border:2px solid #fff}
+.cut{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.panel{background:var(--panel);border-radius:20px;padding:18px}
+/* start screen */
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:16px 0 26px}@media(max-width:900px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}}
+.tile{padding:0;border-radius:24px;overflow:hidden;text-align:left;display:grid;align-content:start;transition:transform .15s}.tile:active{transform:scale(.98)}
+.tile svg{display:block;width:100%;height:auto}.tile div{padding:2px 14px 14px;font-size:14px;line-height:1.3}.tile b{display:block;font-size:30px;line-height:1.1;font-weight:800;margin-bottom:3px}@media(prefers-color-scheme:dark){.tile.wizard{box-shadow:inset 0 0 0 1px #4e515a}}
+.tile.wizard{background:#17181b;color:#f5f2ea}.tile.kniffel{background:#c8202b;color:#fff}.tile.wizard b,.gothic{font-family:"Grenze Gotisch",Rubik,serif;font-weight:700}.tile.wizard b{font-size:36px;line-height:.92}
+.tile.flip7{background:#25c1b8;color:#06292b}.tile.flip7 b{font-weight:800}
+.tile.tutto{background:#ffcf1f;color:#21160a}.tile.tutto b{font-weight:800}
+.seats{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin:14px 0}
+.seat{display:flex;align-items:center;gap:8px;background:var(--panel);border-radius:14px;padding:6px 6px 6px 10px}.seat input{flex:1;width:0;height:44px;border:0;background:none;font-size:16px;border-radius:6px}
+.brand{display:flex;align-items:center;gap:12px;margin-bottom:14px}.brand svg{width:48px;height:48px;flex:none}.seat button{min-width:44px;padding:0}.big{font-size:20px;font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}.chips [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.st{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:10px 0;border-top:1px solid var(--line)}.st i{grid-column:1/3;height:10px;border-radius:5px;background:var(--panel);overflow:hidden}.st i u{display:block;height:100%;background:#c8202b}
+.old{padding:12px 0;border-top:1px solid var(--line)}.old p{margin-top:4px}
+/* kniffel */
+.kd{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px;margin:10px 0}.kd button{padding:4px;background:#f7e3e4;display:grid;place-items:center}.kd svg{width:min(40px,100%);display:block}
+.ks{display:grid;grid-template-columns:repeat(5,minmax(0,44px)) minmax(76px,1fr);gap:7px;margin:12px 0 0;align-items:center}.ks button,.ks i{padding:0;width:100%;aspect-ratio:1;min-height:0;background:none;border-radius:10px}.ks i{border:2px dashed #cfa6a8}.ks svg{width:100%;display:block}.ks .clr{width:auto;aspect-ratio:auto;min-height:44px;justify-self:end;padding:0 10px;background:#f7e3e4}
+.kc{display:grid;grid-template-rows:repeat(7,48px);grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:7px;margin-top:12px}.kc>*{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:4px 10px;border-radius:12px;font-size:15px;text-align:left}.kc button{background:#f7e3e4}.kc button b{font-size:18px}.kc .full{background:none;border:1px solid var(--line);opacity:.65}.kc .hit{background:#2a0b0e;color:#fff}.kc .bon{border:1px dashed #cfa6a8;font-size:14px}
+.opts{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}.opts button{min-width:64px;min-height:56px;font-size:20px;font-weight:700;background:#f7e3e4}
+.sheet th:first-child{width:104px;text-align:left;font-size:14px}.sheet td{padding:0}.sheet td button{width:100%;min-height:40px;padding:0;background:none;border-radius:0}.sheet .t td,.sheet .t th{font-weight:800;padding:9px 2px;background:#f7e3e4}.sheet .t th{padding-left:6px}
+.rule p{margin:0 0 10px;max-width:62ch}
+/* game screens */
+.top{margin-bottom:18px;flex-wrap:nowrap}.top h1{font-size:32px;white-space:nowrap}.top svg{width:22px;height:22px;flex:none}.top button{display:flex;align-items:center;gap:6px}
+@media(max-width:560px){main{padding:12px 12px 32px}.top{gap:8px;margin-bottom:12px}.top button{min-width:48px;min-height:48px;justify-content:center;padding:8px 12px}.top .lg{display:none}.panel{padding:16px 14px}.risk{font-size:56px}}
+button{-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}button:not(:disabled):active{filter:brightness(.9)}
+.act{position:sticky;bottom:0;background:var(--panel);padding-block:10px;z-index:1}
+@media(max-height:500px) and (orientation:landscape){.cols{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}.act{position:static}}
+.cols{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px;align-items:start}@media(max-width:760px){.cols{grid-template-columns:minmax(0,1fr)}}
+.pl{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}.pl .grow{display:grid;line-height:1.25}
+.step{display:flex;align-items:center;gap:4px}.step button{width:48px;height:48px;padding:0;font-size:24px;background:var(--bg)}.step output{width:36px;text-align:center;font-size:26px;font-weight:700}
+.sum{display:flex;justify-content:space-between;gap:10px;padding:14px 0;border-top:1px solid var(--line);font-weight:500}
+table{width:100%;border-collapse:collapse;table-layout:fixed}th,td{padding:7px 2px;text-align:center;border-bottom:1px solid var(--line);font-weight:500}th:first-child{width:46px}td b{display:block;font-size:19px;line-height:1.1}td.hit b{color:var(--hot)}th .cut{display:block;font-size:13px}
+.ed{padding:0;min-width:40px;background:none;text-decoration:underline;text-underline-offset:3px}
+label.opt{display:flex;gap:10px;align-items:center;min-height:44px}label.opt input{width:22px;height:22px;flex:none;accent-color:var(--hot)}summary::after{content:"+";margin-left:8px;font-size:22px}details[open]>summary::after{content:"−"}summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:500}
+/* tutto */
+.cards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:14px 0}.cards button{min-height:66px;padding:4px;background:#ffe88f;font-weight:700;line-height:1.15}.cards .w{grid-column:span 2;background:#21160a;color:#fff}.cards .stop{grid-column:1/-1;background:#c9210f;color:#fff;min-height:52px}
+@media(max-width:480px){.cards .w{font-size:14px}}.cards.sp{grid-template-columns:repeat(6,minmax(0,1fr))}
+.risk{font-size:68px;font-weight:800;line-height:1}
+.slots{display:grid;grid-template-columns:repeat(6,minmax(0,52px));gap:8px;margin:14px 0}.slots svg{display:block;width:100%}.slots i{aspect-ratio:1;border:2px dashed #b39a45;border-radius:20%}
+.dice{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.dice button{background:#ffe88f;display:grid;justify-items:center;gap:4px;padding:10px 2px 6px;font-weight:700}.dice svg{height:26px;max-width:100%}.dice.st{grid-template-columns:repeat(6,minmax(0,1fr))}.dice.st svg{height:auto;width:min(40px,100%)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.dark{background:#21160a;color:#fff;font-weight:700;font-size:18px;min-height:56px}
+.tr{display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:3px 10px;align-items:center;padding:8px 10px;border-radius:14px}.tr.on{background:#fff}.tr .badge{grid-row:span 2}.tr>b{font-size:20px}.bar{grid-column:2/4;height:10px;border-radius:5px;background:#dfaf00;overflow:hidden}.tr.on .bar{background:#ece4cc}.bar i{display:block;height:100%}
+.log{list-style:none;padding:0;margin:8px 0 0}.log li{padding:6px 10px;border-top:1px solid #dfaf00}
+/* flip 7 */
+[data-v=wizard] .ed{color:var(--ink)}[data-v=flip7] .bar{background:#1a9a93}[data-v=flip7] .tr.on .bar{background:#d9efed}
+.who{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 16px}.who button{display:flex;align-items:center;gap:6px;padding:4px 12px 4px 6px;border-radius:24px;background:#e2f4f2}.who button[aria-pressed=true]{background:#06292b;color:#fff}.who .badge{width:28px;height:28px}
+.nums{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px;margin:12px 0}.nums button{padding:0;aspect-ratio:5/7;font-size:24px;font-weight:800;border:2px solid var(--c);color:var(--c);background:#fff;border-radius:10px}.nums [aria-pressed=true]{background:var(--c);color:#fff;transform:translateY(-4px);box-shadow:0 4px 0 #06292b}
+.mods{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px}.mods button{padding:0;font-weight:700;background:#ffe9a8}.mods [aria-pressed=true]{background:#06292b;color:#fff}
+.flip{background:#c4175a;color:#fff;border-radius:10px;padding:4px 10px;font-weight:700}.wide th:not(:first-child){width:62px}td.hit b{font-weight:800}.scroll{overflow-x:auto}.wide table{width:auto;min-width:100%}
+.total{width:120px;height:48px;border:2px solid var(--line);border-radius:12px;padding:0 12px;background:#fff}
+.rank{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line);font-size:19px}.rank:first-of-type{font-size:28px;font-weight:700}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);-webkit-text-size-adjust:100%}</style></head><body data-v="home">
+<main id="app"><h1>TipCount</h1></main>
+<script>
+{
+const app=document.getElementById('app'),KEY='tap-and-score-1';
+const COL=['#c4283a','#1767c2','#1d7f45','#a3470a','#8232b8','#00707d','#b0247f','#4d5564','#6b5a00','#3a3fae','#8c1c1c','#0f5e8a','#3f6b12','#7a4a2b','#5a2a6e','#136b52','#a1266a','#2b2f36'];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),fmt=n=>n.toLocaleString('de-DE'),sgn=n=>(n>0?'+':n<0?'−':'')+fmt(Math.abs(n));
+const LIM={wizard:[3,6],tutto:[2,10],flip7:[3,18],kniffel:[1,8]},NAME={wizard:'Wizard',tutto:'Tutto',flip7:'Flip 7',kniffel:'Kniffel'};
+const SAMPLE=['Khai','Linh','Lam','Phong','Kurt'];let starter=null,del=null,filt='alle';
+let S={v:3,table:[...SAMPLE],g:{},h:{wizard:[],tutto:[],flip7:[],kniffel:[]},arch:[],view:'home'};
+const ini=p=>{const t=p.trim()||'?';return t[0].toUpperCase()+(/^(Spieler|Player) \d+$/.test(t)?t.split(' ')[1]:t.slice(1,2).toLowerCase())};
+const badge=(p,i)=>`<span class="badge" style="background:${COL[i]}">${esc(ini(p))}</span>`;
+const fits=k=>S.table.length>=LIM[k][0]&&S.table.length<=LIM[k][1];
+const names=()=>S.table.map((n,i)=>n.trim()||'Spieler '+(i+1));
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const hand=()=>({n:[],m:[],bust:false,x:null,ok:false});
+const fresh={
+  kniffel:()=>({players:names(),sheets:names().map(()=>({})),turn:0,dice:[],pick:null,done:false}),
+  flip7:()=>({players:names(),rounds:[],cur:names().map(hand),sel:0,edit:null,done:false}),
+  wizard:()=>({players:names(),rounds:[],b:names().map(()=>0),t:null,edit:null,rule:false,loose:false,done:false}),
+  tutto:()=>({players:names(),scores:names().map(()=>0),turn:0,card:null,carry:0,sum:0,dice:[],tutto:false,clover:0,final:false,log:[],done:false,target:6000,clear:null})
+};
+const started=(k,g)=>g&&(k=='kniffel'?g.dice.length||g.sheets.some(x=>Object.keys(x).length):k=='flip7'?g.rounds.length||g.cur.some(h=>h.ok||h.n.length||h.m.length):k=='wizard'?g.rounds.length||g.t:g.log.length||g.card||g.turn);
+const change=(k,f)=>{const h=S.h[k];h.push(JSON.stringify(S.g[k]));if(h.length>80)h.shift();f(S.g[k])};
+
+/* ---------- drawings ---------- */
+const PIPS={1:[4],2:[2,6],3:[2,4,6],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
+const faceIn=(n,c='#21160a')=>PIPS[n].map(p=>`<circle cx="${12+p%3*13}" cy="${12+(p/3|0)*13}" r="4.4" fill="${n==1?'#c9210f':c}"/>`).join('');
+const die=n=>`<svg viewBox="0 0 50 50" aria-hidden="true"><rect x="1" y="1" width="48" height="48" rx="10" fill="#b9a982"/><rect x="1" y="1" width="48" height="45" rx="10" fill="#fff"/><g transform="translate(0,-1.5)">${faceIn(n)}</g></svg>`;
+const bigDie=(x,y,r,s,n)=>`<g transform="translate(${x},${y}) rotate(${r}) scale(${s})"><path d="M8 50 L50 50 L58 60 L16 60Z" fill="#dba600"/><rect y="4" width="50" height="50" rx="10" fill="#c5b48b"/><rect width="50" height="50" rx="10" fill="#fff"/>${faceIn(n)}</g>`;
+const FC=['#5b6470','#8a5a2b','#b0247f','#c4283a','#b3470a','#7d6200','#1d7f45','#00707d','#1767c2','#3a3fae','#8232b8','#a01c50','#2b2f36'];
+const ART={
+kniffel:`<svg viewBox="0 0 400 250" aria-hidden="true"><path d="M0 200 Q200 160 400 196 V250 H0Z" fill="#a81721"/><g transform="rotate(-7 200 120)"><rect x="118" y="22" width="170" height="206" rx="8" fill="#8d121b"/><rect x="112" y="16" width="170" height="206" rx="8" fill="#fff"/><rect x="112" y="16" width="170" height="30" rx="8" fill="#ffd23e"/>${[0,1,2,3,4,5].map(i=>`<path d="M126 ${70+i*24}h142" stroke="#d9b9bb" stroke-width="3"/><path d="M130 ${60+i*24}h${[34,42,30,46,38,44][i]}" stroke="#2a0b0e" stroke-width="5" stroke-linecap="round"/>`).join('')}<path d="M200 50v156M236 50v156" stroke="#d9b9bb" stroke-width="3"/></g>${bigDie(28,112,-14,1.2,6).replace('#dba600','#8d121b')}${bigDie(92,166,8,1.2,6).replace('#dba600','#8d121b')}${bigDie(176,172,-5,1.2,6).replace('#dba600','#8d121b')}${bigDie(262,158,12,1.2,6).replace('#dba600','#8d121b')}${bigDie(312,92,-10,1.2,6).replace('#dba600','#8d121b')}</svg>`,
+flip7:`<svg viewBox="0 0 400 250" aria-hidden="true"><circle cx="200" cy="250" r="190" fill="#1fb0a7"/><circle cx="200" cy="250" r="120" fill="#1a9f97"/>${[3,11,5,9,2,12,7].map((n,i)=>`<g transform="rotate(${(i-3)*13} 200 330)"><rect x="169" y="${i==6?48:62}" width="70" height="104" rx="10" fill="#0d6f69"/><rect x="165" y="${i==6?44:58}" width="70" height="104" rx="10" fill="#fff"/><rect x="171" y="${i==6?50:64}" width="58" height="92" rx="6" fill="${FC[n]}"/><text x="200" y="${i==6?112:126}" text-anchor="middle" font-family="Rubik,sans-serif" font-weight="800" font-size="44" fill="#fff">${n}</text></g>`).join('')}</svg>`,
+wizard:`<svg viewBox="0 0 400 250" aria-hidden="true"><circle cx="290" cy="84" r="62" fill="#2a2c31"/><circle cx="290" cy="84" r="42" fill="#e6bb4f"/><circle cx="307" cy="74" r="37" fill="#2a2c31"/>
+${[[52,60,3],[96,30,2],[210,28,3],[368,30,2],[354,160,3],[36,128,2]].map(a=>`<circle cx="${a[0]}" cy="${a[1]}" r="${a[2]}" fill="#f8f2ff"/>`).join('')}
+${[[-24,'#e5475b'],[-8,'#3f8ce8'],[8,'#35a566'],[24,'#f2c230']].map(([r,c])=>`<g transform="rotate(${r} 200 330)"><rect x="160" y="112" width="80" height="124" rx="9" fill="#08090a"/><rect x="157" y="108" width="80" height="124" rx="9" fill="#f8f2ff"/><rect x="164" y="115" width="66" height="110" rx="5" fill="${c}"/></g>`).join('')}
+<path d="M112 206 Q160 180 172 118 Q180 64 236 40 Q222 66 232 100 Q242 172 290 206Z" fill="#5d616b"/><path d="M232 100 Q242 172 290 206 L224 206 Q222 130 206 70 Q218 48 236 40 Q222 66 232 100Z" fill="#42454d"/>
+<path d="M146 178 Q200 200 256 178 L270 200 Q200 226 128 200Z" fill="#e6bb4f"/><ellipse cx="201" cy="210" rx="122" ry="19" fill="#5d616b"/><path d="M79 210 A122 19 0 0 0 323 210 Q200 232 79 210Z" fill="#34363d"/>
+<path d="M192 122l5 11 12 1-9 8 3 12-11-6-10 6 3-12-9-8 12-1z" fill="#f8f2ff"/></svg>`,
+tutto:`<svg viewBox="0 0 400 250" aria-hidden="true"><path d="M0 196 Q200 150 400 190 V250 H0Z" fill="#f2b900"/>${bigDie(40,124,-12,1.35,1)}${bigDie(290,116,14,1.35,5)}${bigDie(126,150,6,1.4,4)}${bigDie(216,154,-8,1.4,6)}${bigDie(150,68,-14,1.4,3)}${bigDie(232,52,20,1.25,2)}</svg>`};
+
+const LOGO='<svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="12" fill="#17181b"/><g stroke-width="5" stroke-linecap="round"><path d="M12 12v24" stroke="#fff"/><path d="M20 12v24" stroke="#ffcf1f"/><path d="M28 12v24" stroke="#25c1b8"/><path d="M36 12v24" stroke="#ff4a55"/><path d="M7 32L41 16" stroke="#e6bb4f"/></g></svg>';
+/* ---------- start screen ---------- */
+const tile=k=>{const g=S.g[k],on=started(k,g);let t={kniffel:'Der ganze Block',flip7:'Karten antippen',wizard:'Vorhersagen und Stiche',tutto:'Karten und Würfel'}[k];
+  if(on)t=g.done?'Beendet: zum Ergebnis':k=='flip7'?`Weiter in Runde ${g.rounds.length+1}`:k=='wizard'?`Weiter in Runde ${Math.min(g.rounds.length+1,60/g.players.length)}`:`Weiter, ${esc(g.players[g.turn])} ist dran`;
+  else if(!fits(k))t=`Für ${LIM[k][0]} bis ${LIM[k][1]} Spieler`;
+  return `<button class="tile ${k}" data-a="open" data-v="${k}" ${on||fits(k)?'':'disabled'}>${ART[k]}<div><b>${NAME[k]}</b>${t}</div></button>`};
+const home=()=>`<div class="brand">${LOGO}<h1 class="grow">TipCount</h1><button data-a="hist">Verlauf</button></div><h2>Was spielt ihr?</h2><div class="tiles">${Object.keys(LIM).map(tile).join('')}</div>
+<h2>Am Tisch</h2><p class="sm">Tragt euch in Sitzreihenfolge ein. Die Namen gelten für jedes neue Spiel.</p>
+<div class="seats">${S.table.map((n,i)=>`<div class="seat">${badge(n,i)}<input id="seat${i}" data-seat="${i}" value="${esc(n)}" maxlength="14" aria-label="Name von Spieler ${i+1}" autocomplete="off">${i?`<button data-a="up" data-v="${i}" aria-label="Spieler ${i+1} nach oben">↑</button>`:''}${S.table.length>1?`<button data-a="drop" data-v="${i}" aria-label="Spieler ${i+1} entfernen">✕</button>`:''}</div>`).join('')}
+${S.table.length<18?'<button data-a="add">Spieler hinzufügen</button>':''}</div>
+<div class="row"><button data-a="draw">Startspieler auslosen</button><span class="big" aria-live="polite">${starter!=null&&S.table[starter]!=null?esc(names()[starter])+' fängt an':''}</span></div>`;
+const top_=(k,t)=>`<div class="row top"><button data-a="home" aria-label="Alle Spiele"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4M11 5l-7 7 7 7"/></svg><span class="lg">Spiele</span></button><h1 class="grow ${k=='wizard'?'gothic':''}">${t}</h1><button data-a="undo" ${S.h[k].length?'':'disabled'} aria-label="Rückgängig"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4L3 9l5 5M3 9h11a6 6 0 010 12h-4"/></svg><span class="lg">Rückgängig</span></button><button data-a="new" aria-label="Neues Spiel">Neu<span class="lg" style="margin-left:-6px">es Spiel</span></button></div>`;
+const result=(k,g,sc)=>{const o=g.players.map((p,i)=>({p,i,s:sc[i]})).sort((a,b)=>(b.i===g.clear)-(a.i===g.clear)||b.s-a.s),w=g.clear!=null?[o[0]]:o.filter(x=>x.s==o[0].s);
+  return `<section class="panel"><h2>${w.map(x=>esc(x.p)).join(' und ')} ${g.players.length<2?'ist fertig':w.length>1?'teilen sich den Sieg':'gewinnt'}</h2>${g.clear!=null?'<p>Zwei Tuttos hintereinander mit dem Kleeblatt.</p>':''}<div style="margin:12px 0">${o.map(x=>`<div class="rank">${badge(x.p,x.i)}<span class="grow cut">${esc(x.p)}</span><span class="num">${fmt(x.s)}</span></div>`).join('')}</div><button class="go" style="width:100%" data-a="new">Nochmal spielen</button></section>`};
+const RULE={
+wizard:['Runde 1 hat eine Karte, jede weitere eine mehr. Alle sagen vorher, wie viele Stiche sie machen.','Genau getroffen: 20 Punkte plus 10 je Stich. Daneben: 10 Minuspunkte für jeden Stich zu viel oder zu wenig.'],
+tutto:['Karte ziehen, dann würfeln. Es zählen Einsen (100), Fünfen (50) und Drillinge (Augenzahl mal 100, drei Einsen 1.000).','Liegen alle sechs Würfel, ist es ein Tutto: aufschreiben oder die nächste Karte wagen. Zeigt ein Wurf nichts Gültiges, sind die Punkte des Zugs weg.','Erreicht jemand das Ziel, wird die Runde zu Ende gespielt.'],
+flip7:['Karten ziehen, solange du dich traust. Kommt eine Zahl doppelt, hast du dich verzockt und bekommst 0 Punkte.','×2 verdoppelt nur die Zahlenkarten. Danach kommen Bonuskarten und bei sieben verschiedenen Zahlen 15 Punkte dazu.'],
+kniffel:['Bis zu drei Würfe pro Zug, dann muss ein Feld gefüllt oder gestrichen werden.','Oben ab 63 Punkten gibt es 35 Bonuspunkte. Full House 25, kleine Straße 30, große Straße 40, Kniffel 50. Pasche und Chance zählen alle Augen.','Jeder weitere Kniffel bringt 50 Zusatzpunkte und füllt ein anderes Feld.']};
+const rules=k=>`<details class="rule" id="regeln"><summary>Kurzregeln</summary>${RULE[k].map(t=>`<p>${t}</p>`).join('')}</details>`;
+
+/* ---------- Wizard ---------- */
+const wpt=(b,t)=>b==t?20+10*t:-10*Math.abs(b-t),add=a=>a.reduce((x,y)=>x+y,0);
+const wtot=(g,n=g.rounds.length)=>g.players.map((_,i)=>add(g.rounds.slice(0,n).map(r=>wpt(r.b[i],r.t[i]))));
+const wmax=g=>60/g.players.length;
+const wizard=()=>{const g=S.g.wizard,N=g.players.length,ri=g.edit??g.rounds.length,n=ri+1,tot=wtot(g),deal=ri%N;let left;
+  if(g.done)left=result('wizard',g,tot);
+  else{const tr=!!g.t,v=tr?g.t:g.b,s=add(v),d=s-n,block=tr?(d&&!g.loose):(g.rule&&!d);
+    const msg=tr?(d?`${s} von ${n} Stichen verteilt`:n>1?`Alle ${n} Stiche verteilt`:'Der Stich ist verteilt'):d?`${Math.abs(d)} ${Math.abs(d)>1?'Stiche':'Stich'} zu ${d>0?'viel':'wenig'} vorhergesagt`:g.rule?'Die Summe darf nicht aufgehen: eine Vorhersage ändern':'Die Vorhersagen gehen genau auf';
+    left=`<section class="panel"><div class="row"><h2 class="grow">${tr?'Stiche':'Vorhersagen'}</h2>${g.edit!=null?'<button data-a="wcancel">Korrektur abbrechen</button>':''}</div><p style="margin-bottom:12px">Runde ${n} von ${wmax(g)}, ${esc(g.players[deal])} gibt je ${n} Karte${n>1?'n':''}</p>
+    ${g.players.map((_,k)=>(deal+1+k)%N).map(i=>`<div class="pl">${badge(g.players[i],i)}<div class="grow"><b class="cut">${esc(g.players[i])}</b><span class="sm num">${tr?`Vorhersage ${g.b[i]}: ${sgn(wpt(g.b[i],g.t[i]))}`:`${fmt(tot[i])} Punkte`}</span></div><div class="step"><button data-a="wdec" data-v="${i}" ${v[i]?'':'disabled'} aria-label="Weniger für ${esc(g.players[i])}">−</button><output class="num">${v[i]}</output><button data-a="winc" data-v="${i}" ${v[i]<n?'':'disabled'} aria-label="Mehr für ${esc(g.players[i])}">+</button></div></div>`).join('')}
+    <div class="sum" aria-live="polite"><span>${msg}</span><span class="num">${s} / ${n}</span></div>
+    <div class="row act">${tr?'<button data-a="wback" style="background:var(--bg);min-height:56px">Zurück</button>':''}<button class="go grow" data-a="${tr?'wscore':'wlock'}" ${block?'disabled':''}>${tr?'Runde werten':'Weiter zu den Stichen'}</button></div></section>
+    ${rules('wizard')}<details id="haus"><summary>Hausregeln</summary><label class="opt"><input type="checkbox" id="rule" data-c="rule" ${g.rule?'checked':''}>Vorhersagen dürfen nicht genau aufgehen</label><label class="opt"><input type="checkbox" id="loose" data-c="loose" ${g.loose?'checked':''}>Mit Sonderkarten: Stiche müssen nicht aufgehen</label>${g.rounds.length?'<button data-a="wfinish">Spiel jetzt beenden</button>':''}</details>`}
+  const best=Math.max(...tot);
+  return top_('wizard','Wizard')+`<div class="cols"><div>${left}</div><section><h2>Block der Wahrheit</h2><p class="sm">${g.rounds.length?'Gesamtpunkte, darunter Vorhersage / Stiche. Zum Korrigieren auf die Runde tippen.':'Gewertete Runden erscheinen hier.'}</p>
+  <table><thead><tr><th class="sm">Runde</th>${g.players.map((p,i)=>`<th>${badge(p,i)}<span class="cut">${esc(p)}</span></th>`).join('')}</tr></thead><tbody>${g.rounds.map((r,x)=>{const c=wtot(g,x+1);return `<tr><th><button class="ed" data-a="wedit" data-v="${x}" aria-label="Runde ${x+1} korrigieren">${x+1}</button></th>${g.players.map((_,i)=>`<td class="num ${r.b[i]==r.t[i]?'hit':''}"><b>${c[i]}</b><span class="sm">${r.b[i]} / ${r.t[i]}</span></td>`).join('')}</tr>`}).reverse().join('')}</tbody></table>
+  ${g.rounds.length?`<p style="margin-top:12px">Vorne: ${g.players.filter((_,i)=>tot[i]==best).map(esc).join(', ')} mit ${best} Punkten</p>`:''}</section></div>`};
+const wnext=g=>{g.edit=null;g.t=null;g.b=g.players.map(()=>0);g.done=g.rounds.length>=wmax(g)};
+const W={
+  winc:v=>change('wizard',g=>(g.t||g.b)[v]++),wdec:v=>change('wizard',g=>(g.t||g.b)[v]--),
+  wlock:()=>change('wizard',g=>{g.t=g.edit!=null?[...g.rounds[g.edit].t]:[...g.b]}),wback:()=>change('wizard',g=>{g.t=null}),
+  wscore:()=>change('wizard',g=>{g.rounds[g.edit??g.rounds.length]={b:g.b,t:g.t};wnext(g)}),
+  wedit:v=>change('wizard',g=>{g.done=false;g.edit=+v;g.b=[...g.rounds[v].b];g.t=null}),wcancel:()=>change('wizard',wnext),wfinish:()=>change('wizard',g=>{wnext(g);g.done=true})
+};
+
+/* ---------- Tutto ---------- */
+const CARD={x2:['×2','Ein Tutto verdoppelt alle Punkte dieses Zugs.'],fire:['Feuerwerk','Würfeln bis zur Null. Alle Punkte zählen.'],straight:['Straße','1 bis 6 sammeln für 2.000 Punkte. Aufhören geht nicht.'],pm:['Plus / Minus','Ein Tutto bringt 1.000, der Führende verliert 1.000. Aufhören geht nicht.'],clover:['Kleeblatt','Zwei Tuttos hintereinander gewinnen das Spiel. Aufhören geht nicht.']};
+const cname=c=>c[0]=='b'?'Bonus '+c.slice(1):CARD[c][0],cinfo=c=>c[0]=='b'?`Ein Tutto bringt ${c.slice(1)} Punkte extra.`:CARD[c][1];
+const COMBO=[['1',100],['5',50],['111',1000],['222',200],['333',300],['444',400],['555',500],['666',600]];
+const OLD={'Stop card':'Stop-Karte',Fireworks:'Feuerwerk',Banked:'Aufgeschrieben',Bust:'Null gewürfelt',Entered:'Eingetragen','Cloverleaf win':'Sieg mit Kleeblatt'};
+const endTurn=(g,pts,why)=>{const p=g.turn;g.scores[p]+=pts;g.log.unshift({p,pts,why});g.log.length=Math.min(g.log.length,30);if(g.scores[p]>=g.target)g.final=true;
+  Object.assign(g,{card:null,carry:0,sum:0,dice:[],tutto:false,clover:0});g.turn=(p+1)%g.players.length;if(!g.turn&&g.final)g.done=true};
+const full=g=>{const c=g.card;
+  if(c=='fire'){g.dice=[];return}
+  if(c=='clover'){g.dice=[];if(++g.clover==2){g.clear=g.turn;g.done=true;g.log.unshift({p:g.turn,pts:0,why:'Sieg mit Kleeblatt'})}return}
+  if(c=='straight')g.sum=2000;else if(c=='x2')g.sum=g.sum*2+g.carry;else if(c[0]=='b')g.sum+=+c.slice(1);
+  else{g.sum=1000;const m=Math.max(...g.scores);if(m>0&&g.scores[g.turn]<m)g.scores.forEach((s,i)=>{if(s==m){const l=Math.min(1000,s);g.scores[i]-=l;g.log.unshift({p:i,pts:-l,why:'Plus / Minus'})}})
+    else if(m>0)g.scores.forEach((s,i)=>{if(s==m&&i!=g.turn){const l=Math.min(1000,s);g.scores[i]-=l;g.log.unshift({p:i,pts:-l,why:'Plus / Minus'})}})}
+  g.tutto=true};
+const T={
+  card:v=>change('tutto',g=>{if(v=='stop')endTurn(g,0,'Stop-Karte');else{g.carry+=g.sum;g.sum=0;g.dice=[];g.tutto=false;g.clover=0;g.card=v}}),
+  die:v=>change('tutto',g=>{g.dice.push(...v);if(!['pm','clover','straight'].includes(g.card))g.sum+=COMBO.find(c=>c[0]==v)[1];if(g.dice.length==6)full(g)}),
+  made:()=>change('tutto',full),again:()=>change('tutto',g=>{g.carry+=g.sum;g.sum=0;g.dice=[];g.tutto=false;g.card=null}),
+  bank:()=>change('tutto',g=>endTurn(g,g.carry+g.sum,g.card=='fire'?'Feuerwerk':'Aufgeschrieben')),bust:()=>change('tutto',g=>endTurn(g,0,'Null gewürfelt')),
+  total:()=>{const n=Math.round(+document.getElementById('total').value);if(document.getElementById('total').value!==''&&n>=0&&n<=99999)change('tutto',g=>endTurn(g,n,'Eingetragen'))}
+};
+const tutto=()=>{const g=S.g.tutto,risk=g.carry+g.sum,c=g.card,p=g.players[g.turn],left6=6-g.dice.length;let left;
+  const head=`<div class="row">${badge(p,g.turn)}<h2 class="grow cut">${esc(p)}</h2>${c?`<b>${cname(c)}</b>`:''}</div>`;
+  if(g.done)left=result('tutto',g,g.scores);
+  else if(!c)left=`<section class="panel">${head}<p style="margin-top:8px">${g.carry?`<b class="num">${fmt(g.carry)}</b> offene Punkte. Welche Karte kam als Nächstes?`:'Welche Karte hast du gezogen?'}</p>
+    <div class="cards">${[200,300,400,500,600].map(b=>`<button data-a="card" data-v="b${b}"><span class="sm">Bonus</span><br>${b}</button>`).join('')}</div>
+    <div class="cards sp">${Object.keys(CARD).map((k,i)=>`<button class="w" style="${i>2?'grid-column:span 3':''}" data-a="card" data-v="${k}">${CARD[k][0]}</button>`).join('')}<button class="stop" data-a="card" data-v="stop">Stop${g.carry?`: ${fmt(g.carry)} verloren`:', Zug vorbei'}</button></div>
+    ${g.carry?'':`<form id="tf" class="row"><label for="total" class="grow">Punkte</label><input class="total num" id="total" type="number" inputmode="numeric" min="0" step="50"><button style="background:#ffe88f;min-height:48px">Eintragen</button></form>`}</section>`;
+  else if(g.tutto)left=`<section class="panel">${head}<p style="margin-top:12px">${c=='straight'?'Straße':'Tutto'}! Offene Punkte</p><div class="risk num">${fmt(risk)}</div><div class="two"><button class="dark" data-a="again">Neue Karte</button><button class="go" data-a="bank">${fmt(risk)} aufschreiben</button></div></section>`;
+  else{const st=c=='straight',noPts=['pm','clover','straight'].includes(c),free=!noPts&&c!='fire';
+    left=`<section class="panel">${head}<p style="margin:4px 0 12px">${cinfo(c)}${c=='clover'?` <b>${g.clover} von 2 geschafft.</b>`:''}</p>${noPts&&!g.carry?'':`<p>${c=='fire'?'Punkte bisher':'Offene Punkte'}</p><div class="risk num">${fmt(risk)}</div>`}
+    <div class="slots" role="img" aria-label="${g.dice.length} von 6 Würfeln rausgelegt">${[0,1,2,3,4,5].map(i=>g.dice[i]?die(+g.dice[i]):'<i></i>').join('')}</div><p class="sm" style="margin-bottom:8px">Tippe an, was du rauslegst. Noch ${left6} Würfel.</p>
+    <div class="dice ${st?'st':''}">${st?[1,2,3,4,5,6].map(n=>`<button data-a="die" data-v="${n}" aria-label="${n} rauslegen" ${g.dice.includes(''+n)?'disabled':''}>${die(n)}</button>`).join(''):COMBO.map(([k,v])=>`<button data-a="die" data-v="${k}" aria-label="${k.length==3?'Drei '+k[0]+'er':'Eine '+k}, ${v} Punkte" ${k.length>left6?'disabled':''}><svg viewBox="0 0 ${k.length*54-4} 50" aria-hidden="true">${[...k].map((n,i)=>`<g transform="translate(${i*54},0)"><rect x="1" y="1" width="48" height="48" rx="10" fill="#fff" stroke="#b9a982" stroke-width="2"/>${faceIn(n)}</g>`).join('')}</svg>${noPts?'':'+'+fmt(v)}</button>`).join('')}</div>
+    ${noPts?`<button style="width:100%;margin-top:10px;background:#ffe88f" data-a="made">${st?'Straße':'Tutto'} geschafft, ohne Würfel antippen</button>`:''}
+    <div class="two">${c=='fire'?`<button class="go" style="grid-column:1/-1" data-a="bank">Null: ${fmt(risk)} aufschreiben</button>`:`<button class="dark" data-a="bust" ${free?'':'style="grid-column:1/-1"'}>Null</button>${free?`<button class="go" data-a="bank" ${g.dice.length?'':'disabled'}>${fmt(risk)} aufschreiben</button>`:''}`}</div></section>`}
+  const m=Math.max(...g.scores);
+  return top_('tutto','Tutto')+`<div class="cols"><div>${left}${rules('tutto')}${g.done?'':`<details id="ziel"><summary>Ziel ändern</summary><div class="chips">${[3000,6000,10000].map(n=>`<button data-a="target" data-v="${n}" aria-pressed="${g.target==n}">${fmt(n)}</button>`).join('')}</div></details>`}</div><section><h2>Rennen bis ${fmt(g.target)}</h2><p class="sm" style="margin-bottom:8px">${g.final&&!g.done?'Letzte Runde: Alle danach sind noch einmal dran.':'Sobald jemand das Ziel erreicht, wird die Runde zu Ende gespielt.'}</p>
+  ${g.players.map((q,i)=>`<div class="tr ${i==g.turn&&!g.done?'on':''}">${badge(q,i)}<span class="cut">${esc(q)}${m&&g.scores[i]==m?' <span class="sm">führt</span>':''}</span><b class="num">${fmt(g.scores[i])}</b><div class="bar"><i style="width:${Math.min(100,g.scores[i]/g.target*100)}%;background:${COL[i]}"></i></div></div>`).join('')}
+  ${g.log.length?`<h2 style="margin-top:22px">Letzte Züge</h2><ul class="log">${g.log.slice(0,6).map(l=>`<li class="row"><span class="grow cut">${esc(g.players[l.p])}, ${OLD[l.why]||l.why}</span><b class="num">${sgn(l.pts)}</b></li>`).join('')}</ul>`:''}</section></div>`};
+
+/* ---------- Flip 7 ---------- */
+const MOD=['x2','2','4','6','8','10'];
+const fpt=h=>h.bust?0:h.x!=null?h.x:add(h.n)*(h.m.includes('x2')?2:1)+add(h.m.filter(m=>m!='x2').map(Number))+(h.n.length==7?15:0);
+const ftot=(g,n=g.rounds.length)=>g.players.map((_,i)=>add(g.rounds.slice(0,n).map(r=>fpt(r[i]))));
+const fnext=g=>{g.cur=g.players.map(hand);g.sel=0;g.edit=null;const t=ftot(g),m=Math.max(...t);g.done=m>=200&&t.filter(x=>x==m).length==1};
+const fgo=g=>{g.cur[g.sel].ok=true;const N=g.players.length;for(let k=1;k<N;k++){const j=(g.sel+k)%N;if(!g.cur[j].ok){g.sel=j;return}}};
+const F={
+  fsel:v=>change('flip7',g=>{g.sel=+v}),
+  fnum:v=>change('flip7',g=>{const h=g.cur[g.sel],i=h.n.indexOf(+v);h.bust=false;h.x=null;i<0?h.n.push(+v):h.n.splice(i,1)}),
+  fmod:v=>change('flip7',g=>{const h=g.cur[g.sel],i=h.m.indexOf(v);h.bust=false;h.x=null;i<0?h.m.push(v):h.m.splice(i,1)}),
+  fbust:()=>change('flip7',g=>{g.cur[g.sel]={...hand(),bust:true};fgo(g)}),fok:()=>change('flip7',fgo),
+  fscore:()=>change('flip7',g=>{g.rounds[g.edit??g.rounds.length]=g.cur;fnext(g)}),
+  fedit:v=>change('flip7',g=>{g.done=false;g.edit=+v;g.cur=JSON.parse(JSON.stringify(g.rounds[v]));g.sel=0}),fcancel:()=>change('flip7',fnext),
+  fx:()=>{const e=document.getElementById('fx'),n=Math.round(+e.value);if(e.value!==''&&n>=0&&n<=171)change('flip7',g=>{g.cur[g.sel]={...hand(),x:n};fgo(g)})}
+};
+const flip7=()=>{const g=S.g.flip7,tot=ftot(g),m=Math.max(...tot),h=g.cur[g.sel],p=g.players[g.sel],all=g.cur.every(x=>x.ok),open=g.cur.filter(x=>!x.ok).length;
+  const left=g.done?result('flip7',g,tot):`<section class="panel"><div class="row"><h2 class="grow">Runde ${(g.edit??g.rounds.length)+1}</h2>${g.edit!=null?'<button data-a="fcancel" style="background:#e2f4f2">Korrektur abbrechen</button>':''}</div>
+    <div class="who">${g.players.map((q,i)=>{const c=g.cur[i];return `<button data-a="fsel" data-v="${i}" aria-pressed="${i==g.sel}">${badge(q,i)}<span class="cut">${esc(q)}</span>${c.ok?`<b class="num">${c.bust?'✕':fpt(c)}</b>`:''}</button>`}).join('')}</div>
+    <div class="row"><div class="grow"><p>${h.bust?`${esc(p)} hat sich verzockt`:`Punkte für ${esc(p)}`}</p><div class="risk num">${fpt(h)}</div></div>${h.n.length==7?'<span class="flip">Flip 7! +15</span>':''}</div>
+    <div class="nums">${FC.map((c,n)=>`<button style="--c:${c}" data-a="fnum" data-v="${n}" aria-pressed="${h.n.includes(n)}" ${h.n.length==7&&!h.n.includes(n)?'disabled':''}>${n}</button>`).join('')}</div>
+    <div class="mods">${MOD.map(k=>`<button data-a="fmod" data-v="${k}" aria-pressed="${h.m.includes(k)}">${k=='x2'?'×2':'+'+k}</button>`).join('')}</div>
+    <div class="act"><div class="two" style="margin-top:0"><button class="dark" style="background:#06292b" data-a="fbust">Verzockt</button><button class="${all?'dark':'go'}" ${all?'style="background:#06292b"':''} data-a="fok" ${h.ok?'disabled':''}>${h.ok?'Eingetragen':'Fertig'}</button></div>
+    <button class="go" style="width:100%;margin-top:10px" data-a="fscore" ${all?'':'disabled'}>${all?'Runde werten':`Noch ${open} Spieler offen`}</button></div>
+    <form id="ff" class="row" style="margin-top:14px"><label for="fx" class="grow">Punkte</label><input class="total num" id="fx" type="number" inputmode="numeric" min="0" max="171"><button style="background:#e2f4f2;min-height:48px">Eintragen</button></form></section>`;
+  return top_('flip7','Flip 7')+`<div class="cols"><div>${left}${rules('flip7')}</div><section><h2>Rennen bis 200</h2><p class="sm" style="margin-bottom:8px">${m>=200&&!g.done&&g.edit==null?'Gleichstand an der Spitze: Es geht mit einer weiteren Runde weiter.':'Ab 200 Punkten endet das Spiel mit der Runde. Die meisten Punkte gewinnen.'}</p>
+  ${g.players.map((q,i)=>`<div class="tr ${i==g.sel&&!g.done?'on':''}">${badge(q,i)}<span class="cut">${esc(q)}${m&&tot[i]==m?' <span class="sm">führt</span>':''}</span><b class="num">${tot[i]}</b><div class="bar"><i style="width:${Math.min(100,tot[i]/2)}%;background:${COL[i]}"></i></div></div>`).join('')}
+  ${g.rounds.length?`<h2 style="margin-top:22px">Runden</h2><p class="sm">Zum Korrigieren auf die Runde tippen.</p><div class="scroll wide"><table><thead><tr><th class="sm">Runde</th>${g.players.map((q,i)=>`<th>${badge(q,i)}<span class="cut">${esc(q)}</span></th>`).join('')}</tr></thead><tbody>${g.rounds.map((r,x)=>`<tr><th><button class="ed" data-a="fedit" data-v="${x}" aria-label="Runde ${x+1} korrigieren">${x+1}</button></th>${r.map(c=>`<td class="num ${c.n.length==7?'hit':''}"><b>${c.bust?'✕':fpt(c)}</b></td>`).join('')}</tr>`).reverse().join('')}</tbody></table></div>`:''}</section></div>`};
+
+/* ---------- Kniffel ---------- */
+const KC=[['1','Einser'],['2','Zweier'],['3','Dreier'],['4','Vierer'],['5','Fünfer'],['6','Sechser'],['p3','Dreierpasch'],['p4','Viererpasch'],['fh','Full House'],['ks','Kl. Straße'],['gs','Gr. Straße'],['kn','Kniffel'],['ch','Chance']];
+const FIX={fh:25,ks:30,gs:40,kn:50},kup=x=>add([1,2,3,4,5,6].map(n=>x[n]||0)),ksum=x=>{const u=kup(x);return u+(u>=63?35:0)+add(KC.slice(6).map(c=>x[c[0]]||0))+(x.x||0)*50};
+const kval=(c,d,x)=>{const n=[0,0,0,0,0,0,0];d.forEach(v=>n[v]++);const m=Math.max(...n),jok=m==5&&x.kn!=null,run=l=>[1,2,3,4,5,6].some(a=>a+l<=7&&Array.from({length:l},(_,i)=>n[a+i]).every(Boolean));
+  if(c>0)return n[c]*c;if(c=='p3')return m>2?add(d):0;if(c=='p4')return m>3?add(d):0;if(c=='ch')return add(d);
+  return {fh:(n.includes(3)&&n.includes(2))||jok,ks:run(4)||jok,gs:run(5)||jok,kn:m==5}[c]?FIX[c]:0};
+const kopen=x=>KC.some(c=>x[c[0]]==null);
+const kput=(g,p,c,v)=>{const was=g.sheets[p][c]!=null;g.sheets[p][c]=v;g.pick=null;g.dice=[];if(was)return;const N=g.players.length;for(let k=1;k<=N;k++){const j=(g.turn+k)%N;if(kopen(g.sheets[j])){g.turn=j;return}}g.done=true};
+const K={
+  kdie:v=>change('kniffel',g=>{if(g.dice.length<5)g.dice.push(+v)}),kdel:v=>change('kniffel',g=>g.dice.splice(v,1)),kclr:()=>change('kniffel',g=>{g.dice=[]}),
+  kcat:c=>change('kniffel',g=>{const x=g.sheets[g.turn];if(g.dice.length<5){g.pick={p:g.turn,c};return}const more=x.kn==50&&g.dice.every(d=>d==g.dice[0]),v=kval(c,g.dice,x);if(more)x.x=(x.x||0)+1;kput(g,g.turn,c,v)}),
+  kfix:v=>change('kniffel',g=>{const[p,c]=v.split('-');g.pick={p:+p,c}}),kno:()=>change('kniffel',g=>{g.pick=null}),
+  kset:v=>change('kniffel',g=>kput(g,g.pick.p,g.pick.c,+v)),
+  kempty:()=>change('kniffel',g=>{delete g.sheets[g.pick.p][g.pick.c];g.turn=g.pick.p;g.pick=null;g.dice=[];g.done=false}),
+  kx:v=>change('kniffel',g=>{const x=g.sheets[g.turn];x.x=Math.max(0,(x.x||0)+(+v))}),
+  knum:()=>{const e=document.getElementById('fkn'),n=Math.round(+e.value);if(e.value!==''&&(n==0||n>=5&&n<=30))change('kniffel',g=>kput(g,g.pick.p,g.pick.c,n))}
+};
+const kniffel=()=>{const g=S.g.kniffel,x=g.sheets[g.turn],tot=g.sheets.map(ksum),five=g.dice.length==5,more=five&&x.kn==50&&g.dice.every(d=>d==g.dice[0]);let left;
+  if(g.pick){const{p,c}=g.pick,nm=KC.find(k=>k[0]==c)[1],old=g.sheets[p][c],o=c>0?[0,1,2,3,4,5].map(n=>n*c):FIX[c]?[0,FIX[c]]:null;
+    left=`<section class="panel"><div class="row">${badge(g.players[p],p)}<h2 class="grow cut">${nm} für ${esc(g.players[p])}</h2></div><p style="margin-top:8px">${old!=null?`Eingetragen sind ${old} Punkte.`:'Wie viele Punkte?'}</p>
+    ${o?`<div class="opts">${o.map(n=>`<button data-a="kset" data-v="${n}">${n||'Streichen'}</button>`).join('')}</div>`:`<form id="fk" class="row" style="margin:14px 0"><label for="fkn" class="grow">Augensumme (0 oder 5 bis 30)</label><input class="total num" id="fkn" type="number" inputmode="numeric" min="0" max="30"><button class="go">Eintragen</button></form><div class="opts"><button data-a="kset" data-v="0">Streichen</button></div>`}
+    <div class="row"><button data-a="kno" style="background:#f7e3e4">Abbrechen</button>${old!=null?'<button data-a="kempty" style="background:#f7e3e4">Feld leeren</button>':''}</div></section>`}
+  else if(g.done)left=result('kniffel',g,tot);
+  else{const cell=([c,nm])=>x[c]!=null?`<div class="full"><span class="cut">${nm}</span><b>${x[c]}</b></div>`:(()=>{const v=five?kval(c,g.dice,x):null;return `<button data-a="kcat" data-v="${c}" class="${v?'hit':''}"><span class="cut">${nm}</span><b>${v==null?'':v?'+'+v:'0'}</b></button>`})(),u=kup(x);
+    left=`<section class="panel"><div class="row">${badge(g.players[g.turn],g.turn)}<h2 class="grow cut">${esc(g.players[g.turn])}</h2><b class="num big">${tot[g.turn]}</b></div>
+    <div class="ks">${[0,1,2,3,4].map(i=>g.dice[i]?`<button data-a="kdel" data-v="${i}" aria-label="${g.dice[i]} entfernen">${die(g.dice[i])}</button>`:'<i></i>').join('')}${g.dice.length?'<button class="clr" data-a="kclr">Leeren</button>':''}</div>
+    <div class="kd">${[1,2,3,4,5,6].map(n=>`<button data-a="kdie" data-v="${n}" aria-label="Würfel ${n}" ${five?'disabled':''}>${die(n)}</button>`).join('')}</div>
+    <p class="sm" aria-live="polite">${more?'<b>Weiterer Kniffel: +50 Zusatzpunkte!</b> Wähle noch ein Feld.':five?'Feld antippen, um den Wurf einzutragen.':'Endergebnis antippen oder direkt ein Feld wählen.'}</p>
+    <div class="kc">${KC.slice(0,6).map(cell).join('')}<div class="bon"><span>Bonus ab 63</span><b class="num">${u>=63?'+35':u}</b></div>${KC.slice(6).map(cell).join('')}</div>
+    ${x.kn==50&&!g.dice.length?`<div class="row" style="margin-top:10px"><span class="grow sm">Weitere Kniffel: ${x.x||0}</span>${x.x?'<button data-a="kx" data-v="-1" style="background:#f7e3e4" aria-label="Zusatz-Kniffel entfernen">−50</button>':''}<button data-a="kx" data-v="1" style="background:#f7e3e4" aria-label="Zusatz-Kniffel eintragen">+50</button></div>`:''}</section>`}
+  const line=([c,nm])=>`<tr><th>${nm}</th>${g.sheets.map((y,i)=>`<td class="num">${y[c]!=null?`<button data-a="kfix" data-v="${i}-${c}" aria-label="${nm} von ${esc(g.players[i])} ändern">${y[c]||'–'}</button>`:''}</td>`).join('')}</tr>`,sum=(t,f)=>`<tr class="t"><th>${t}</th>${g.sheets.map(y=>`<td class="num">${f(y)}</td>`).join('')}</tr>`;
+  return top_('kniffel','Kniffel')+`<div class="cols"><div>${left}${rules('kniffel')}</div><section class="panel"><h2>Block</h2><p class="sm">Zum Korrigieren auf eine Zahl tippen.</p><div class="scroll wide sheet"><table><thead><tr><th></th>${g.players.map((q,i)=>`<th>${badge(q,i)}<span class="cut">${esc(q)}</span></th>`).join('')}</tr></thead><tbody>${KC.slice(0,6).map(line).join('')}${sum('Bonus',y=>kup(y)>=63?35:0)}${KC.slice(6).map(line).join('')}${g.sheets.some(y=>y.x)?sum('Zusatz',y=>(y.x||0)*50):''}${sum('Gesamt',ksum)}</tbody></table></div></section></div>`};
+
+/* ---------- Verlauf ---------- */
+const TOT={wizard:wtot,tutto:g=>g.scores,flip7:ftot,kniffel:g=>g.sheets.map(ksum)};
+const sync=(k,was,step)=>{const g=S.g[k];if(!g)return;
+  if(g.done){g.aid??=Date.now();const sc=[...TOT[k](g)],m=Math.max(...sc),e={id:g.aid,k,p:[...g.players],s:sc,w:g.clear!=null?[g.clear]:sc.flatMap((x,i)=>x==m?[i]:[])},i=S.arch.findIndex(a=>a.id==g.aid);if(i<0)S.arch.unshift(e);else S.arch[i]=e;if(S.arch.length>500)S.arch.length=500}
+  else if(was&&step!='new')S.arch=S.arch.filter(a=>a.id!=was)};
+const H={hist:()=>{del=null;location.hash='verlauf';show('verlauf')},filt:v=>{filt=v;del=null},del:v=>{if(del==v){S.arch=S.arch.filter(a=>a.id!=v);del=null}else del=v}};
+const verlauf=()=>{const L=S.arch.filter(a=>filt=='alle'||a.k==filt),P={};
+  L.forEach(a=>a.p.forEach((n,i)=>{const o=P['_'+n]??={n,g:0,w:0,b:-1e9};o.g++;if(a.p.length>1&&a.w.includes(i))o.w++;o.b=Math.max(o.b,a.s[i])}));
+  const R=Object.values(P).sort((a,b)=>b.w-a.w||b.w/b.g-a.w/a.g||a.g-b.g);
+  return `<div class="row top"><button data-a="home" aria-label="Alle Spiele"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4M11 5l-7 7 7 7"/></svg><span class="lg">Spiele</span></button><h1 class="grow">Verlauf</h1></div>
+  <div class="chips">${['alle',...Object.keys(LIM)].map(k=>`<button data-a="filt" data-v="${k}" aria-pressed="${filt==k}">${NAME[k]||'Alle'}</button>`).join('')}</div>
+  ${L.length?`<div class="cols"><section><h2 style="margin-bottom:8px">Siege</h2>${R.map(o=>`<div class="st"><b class="cut">${esc(o.n)}</b><span class="num">${o.w} von ${o.g}</span><i><u style="width:${o.w/o.g*100}%"></u></i>${filt!='alle'?`<span class="sm">Bestes Ergebnis: ${fmt(o.b)}</span>`:''}</div>`).join('')}</section>
+  <section><h2 style="margin-bottom:8px">Letzte Spiele</h2>${L.slice(0,100).map(a=>`<div class="old"><div class="row"><b class="grow">${NAME[a.k]}, ${new Date(a.id).toLocaleDateString('de-DE',{day:'numeric',month:'short',year:'numeric'})}</b><button data-a="del" data-v="${a.id}">${del==a.id?'Wirklich löschen?':'Löschen'}</button></div><p>${a.p.map((n,i)=>[n,a.s[i],a.w.includes(i)]).sort((x,y)=>y[2]-x[2]||y[1]-x[1]).map(([n,p,w])=>w?`<b>${esc(n)} ${fmt(p)}</b>`:`${esc(n)} ${fmt(p)}`).join(', ')}</p></div>`).join('')}</section></div>`:'<p>Noch kein beendetes Spiel. Sobald eine Partie zu Ende ist, steht sie hier mit allen Punkten.</p>'}`};
+
+/* ---------- shell ---------- */
+const draw=()=>{const a=document.activeElement,sel=a?.dataset?.a?`[data-a="${a.dataset.a}"]${a.dataset.v!=null?`[data-v="${a.dataset.v}"]`:''}`:a?.id?'#'+a.id:null,open=[...app.querySelectorAll('details[open]')].map(d=>d.id);
+  document.body.dataset.v=S.view;shell(S.view);app.innerHTML={home,wizard,tutto,flip7,kniffel,verlauf}[S.view]();open.forEach(i=>{const d=document.getElementById(i);if(d)d.open=true});if(sel)app.querySelector(sel)?.focus({preventScroll:true});save()};
+const renew=k=>{const o=S.g[k]||{},n=fresh[k]();for(const x of['target','rule','loose'])if(x in n&&o[x]!=null)n[x]=o[x];return n};
+const show=k=>{if(k in LIM&&!started(k,S.g[k])){if(!fits(k))k='home';else{S.g[k]=renew(k);S.h[k]=[]}}S.view=k;draw();scrollTo(0,0)};
+const A={...W,...T,...F,...K,...H,
+  target:v=>change('tutto',g=>{g.target=+v}),draw:()=>{starter=Math.random()*S.table.length|0},up:v=>{const t=S.table;[t[v-1],t[v]]=[t[v],t[v-1]];starter=null},
+  open:v=>{location.hash=v;show(v)},home:()=>{location.hash='games';show('home')},
+  undo:()=>{const k=S.view,x=S.h[k].pop();if(x)S.g[k]=JSON.parse(x)},
+  new:()=>{const k=S.view;if(!fits(k)){A.home();return}change(k,()=>{});S.g[k]=renew(k)},
+  add:()=>S.table.push('Spieler '+(S.table.length+1)),drop:v=>{S.table.splice(v,1);starter=null}};
+app.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const step=b.dataset.a;const k=S.view,was=S.g[k]?.aid;A[step](b.dataset.v);if(k in LIM)sync(k,was,step);if(!['open','home','hist'].includes(step))draw();
+  if(['card','again','bank','bust','wlock','wscore','wedit','fok','fbust','fscore','fedit','kcat','kset','kfix','kno','kempty','new'].includes(step))scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})});
+app.addEventListener('submit',e=>{e.preventDefault();const k=S.view,was=S.g[k]?.aid;({ff:F.fx,fk:K.knum,tf:T.total})[e.target.id]();sync(k,was);draw()});
+app.addEventListener('input',e=>{const i=e.target.dataset.seat;if(i!=null){S.table[i]=e.target.value;e.target.previousElementSibling.textContent=ini(e.target.value);save()}});
+app.addEventListener('change',e=>{const c=e.target.dataset.c;if(c){S.g.wizard[c]=e.target.checked;draw()}});
+const route=()=>{const h=location.hash.slice(1),k=h in LIM||h=='verlauf'?h:'home';if(k!=S.view)show(k)};
+addEventListener('hashchange',route);
+let lock=null;
+const awake=async()=>{const on=S.view in LIM&&document.visibilityState=='visible';try{if(on&&(!lock||lock.released))lock=await navigator.wakeLock?.request('screen');else if(!on&&lock){lock.release();lock=null}}catch(e){}};
+document.addEventListener('visibilitychange',awake);
+function shell(v){document.querySelector('meta[name=theme-color]').content=getComputedStyle(document.body).backgroundColor;awake()}
+navigator.storage?.persist?.().catch(()=>{});
+if('serviceWorker'in navigator&&location.protocol=='https:'||location.hostname=='localhost')navigator.serviceWorker.register('sw.js').catch(()=>{});
+const start=d=>{let o=d;if(!o?.table)try{o=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+  if(o?.table){S=o;S.h.flip7??=[];S.h.kniffel??=[];S.arch??=[];if(!(S.v>=3)){S.v=3;if(S.table.every(n=>/^(Anna|Ben|Carla|David|(Spieler|Player) \d+)?$/.test(n.trim())))S.table=[...SAMPLE]}}const h=location.hash.slice(1);show(h in LIM||h=='verlauf'?h:d?.view||'home')};
+window.claude?.hot?.snapshot?.(()=>S);
+if(window.claude?.hot?.ready)window.claude.hot.ready(start);else start(window.claude?.hot?.data);
+}
+</script></body></html>
