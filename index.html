@@ -136,7 +136,7 @@ const result=(k,g,sc)=>{const o=g.players.map((p,i)=>({p,i,s:sc[i]})).sort((a,b)
   return `<section class="panel"><h2>${w.map(x=>esc(x.p)).join(' und ')} ${g.players.length<2?'ist fertig':w.length>1?'teilen sich den Sieg':'gewinnt'}</h2>${g.clear!=null?'<p>Zwei Tuttos hintereinander mit dem Kleeblatt.</p>':''}<div style="margin:12px 0">${o.map(x=>`<div class="rank">${badge(x.p,x.i)}<span class="grow cut">${esc(x.p)}</span><span class="num">${fmt(x.s)}</span></div>`).join('')}</div><button class="go" style="width:100%" data-a="new">Nochmal spielen</button></section>`};
 const RULE={
 wizard:['Runde 1 hat eine Karte, jede weitere eine mehr. Alle sagen vorher, wie viele Stiche sie machen.','Genau getroffen: 20 Punkte plus 10 je Stich. Daneben: 10 Minuspunkte für jeden Stich zu viel oder zu wenig.'],
-tutto:['Karte ziehen, dann würfeln. Es zählen Einsen (100), Fünfen (50) und Drillinge (Augenzahl mal 100, drei Einsen 1.000).','Liegen alle sechs Würfel, ist es ein Tutto: aufschreiben oder die nächste Karte wagen. Zeigt ein Wurf nichts Gültiges, sind die Punkte des Zugs weg.','Erreicht jemand das Ziel, wird die Runde zu Ende gespielt.'],
+tutto:['Karte ziehen, dann würfeln. Es zählen Einsen (100), Fünfen (50) und Drillinge (Augenzahl mal 100, drei Einsen 1.000).','Liegen alle sechs Würfel, ist es ein Tutto: aufschreiben oder die nächste Karte wagen. Zeigt ein Wurf nichts Gültiges, sind die Punkte des Zugs weg.','Plus / Minus gilt erst beim Aufschreiben. Kommt danach Stop oder Null, gibt es keine 1.000 Punkte, und niemand verliert welche.','Erreicht jemand das Ziel, wird die Runde zu Ende gespielt.'],
 flip7:['Karten ziehen, solange du dich traust. Kommt eine Zahl doppelt, hast du dich verzockt und bekommst 0 Punkte.','×2 verdoppelt nur die Zahlenkarten. Danach kommen Bonuskarten und bei sieben verschiedenen Zahlen 15 Punkte dazu.'],
 kniffel:['Bis zu drei Würfe pro Zug, dann muss ein Feld gefüllt oder gestrichen werden.','Oben ab 63 Punkten gibt es 35 Bonuspunkte. Full House 25, kleine Straße 30, große Straße 40, Kniffel 50. Pasche und Chance zählen alle Augen.','Jeder weitere Kniffel bringt 50 Zusatzpunkte und füllt ein anderes Feld.']};
 const rules=k=>`<details class="rule" id="regeln"><summary>Kurzregeln</summary>${RULE[k].map(t=>`<p>${t}</p>`).join('')}</details>`;
@@ -172,23 +172,26 @@ const cname=c=>c[0]=='b'?'Bonus '+c.slice(1):CARD[c][0],cinfo=c=>c[0]=='b'?`Ein 
 const COMBO=[['1',100],['5',50],['111',1000],['222',200],['333',300],['444',400],['555',500],['666',600]];
 const OLD={'Stop card':'Stop-Karte',Fireworks:'Feuerwerk',Banked:'Aufgeschrieben',Bust:'Null gewürfelt',Entered:'Eingetragen','Cloverleaf win':'Sieg mit Kleeblatt'};
 const endTurn=(g,pts,why)=>{const p=g.turn;g.scores[p]+=pts;g.log.unshift({p,pts,why});g.log.length=Math.min(g.log.length,30);if(g.scores[p]>=g.target)g.final=true;
-  Object.assign(g,{card:null,carry:0,sum:0,dice:[],tutto:false,clover:0});g.turn=(p+1)%g.players.length;if(!g.turn&&g.final)g.done=true};
+  Object.assign(g,{card:null,carry:0,sum:0,dice:[],tutto:false,clover:0,pm:0});g.turn=(p+1)%g.players.length;if(!g.turn&&g.final)g.done=true};
+// Plus/Minus gilt erst beim Aufschreiben: Stop oder Null lösen die Karte ohne Wirkung auf.
+const minus=g=>{const sc=[...g.scores],L=[];for(let k=0;k<(g.pm||0);k++){const m=Math.max(...sc);if(m>0)g.scores.forEach((_,i)=>{if(sc[i]==m&&i!=g.turn)L.push({p:i,l:Math.min(1000,m)})});sc.forEach((s,i)=>{if(m>0&&s==m&&i!=g.turn)sc[i]-=Math.min(1000,m)})}return L};
 const full=g=>{const c=g.card;
   if(c=='fire'){g.dice=[];return}
   if(c=='clover'){g.dice=[];if(++g.clover==2){g.clear=g.turn;g.done=true;g.log.unshift({p:g.turn,pts:0,why:'Sieg mit Kleeblatt'})}return}
   if(c=='straight')g.sum=2000;else if(c=='x2')g.sum=g.sum*2+g.carry;else if(c[0]=='b')g.sum+=+c.slice(1);
-  else{g.sum=1000;const m=Math.max(...g.scores);if(m>0&&g.scores[g.turn]<m)g.scores.forEach((s,i)=>{if(s==m){const l=Math.min(1000,s);g.scores[i]-=l;g.log.unshift({p:i,pts:-l,why:'Plus / Minus'})}})
-    else if(m>0)g.scores.forEach((s,i)=>{if(s==m&&i!=g.turn){const l=Math.min(1000,s);g.scores[i]-=l;g.log.unshift({p:i,pts:-l,why:'Plus / Minus'})}})}
+  else{g.sum=1000;g.pm=(g.pm||0)+1}
   g.tutto=true};
 const T={
   card:v=>change('tutto',g=>{if(v=='stop')endTurn(g,0,'Stop-Karte');else{g.carry+=g.sum;g.sum=0;g.dice=[];g.tutto=false;g.clover=0;g.card=v}}),
   die:v=>change('tutto',g=>{g.dice.push(...v);if(!['pm','clover','straight'].includes(g.card))g.sum+=COMBO.find(c=>c[0]==v)[1];if(g.dice.length==6)full(g)}),
   made:()=>change('tutto',full),again:()=>change('tutto',g=>{g.carry+=g.sum;g.sum=0;g.dice=[];g.tutto=false;g.card=null}),
-  bank:()=>change('tutto',g=>endTurn(g,g.carry+g.sum,g.card=='fire'?'Feuerwerk':'Aufgeschrieben')),bust:()=>change('tutto',g=>endTurn(g,0,'Null gewürfelt')),
+  bank:()=>change('tutto',g=>{minus(g).forEach(({p,l})=>{g.scores[p]-=l;g.log.unshift({p,pts:-l,why:'Plus / Minus'})});endTurn(g,g.carry+g.sum,g.card=='fire'?'Feuerwerk':'Aufgeschrieben')}),bust:()=>change('tutto',g=>endTurn(g,0,'Null gewürfelt')),
   total:()=>{const n=Math.round(+document.getElementById('total').value);if(document.getElementById('total').value!==''&&n>=0&&n<=99999)change('tutto',g=>endTurn(g,n,'Eingetragen'))}
 };
-const tutto=()=>{const g=S.g.tutto,risk=g.carry+g.sum,c=g.card,p=g.players[g.turn],left6=6-g.dice.length;let left;
-  const head=`<div class="row">${badge(p,g.turn)}<h2 class="grow cut">${esc(p)}</h2>${c?`<b>${cname(c)}</b>`:''}</div>`;
+const tutto=()=>{const g=S.g.tutto,pmN={},risk=g.carry+g.sum,c=g.card,p=g.players[g.turn],left6=6-g.dice.length;let left;
+  const head0=`<div class="row">${badge(p,g.turn)}<h2 class="grow cut">${esc(p)}</h2>${c?`<b>${cname(c)}</b>`:''}</div>`;
+  minus(g).forEach(({p,l})=>pmN[p]=(pmN[p]||0)+l);const pmT=g.pm?`<p class="sm" style="margin-top:8px">Plus / Minus: ${Object.keys(pmN).map(i=>`${esc(g.players[i])} −${fmt(pmN[i])}`).join(', ')||'niemand verliert Punkte'}. Gilt erst beim Aufschreiben.</p>`:'';
+  const head=head0+pmT;
   if(g.done)left=result('tutto',g,g.scores);
   else if(!c)left=`<section class="panel">${head}<p style="margin-top:8px">${g.carry?`<b class="num">${fmt(g.carry)}</b> offene Punkte. Welche Karte kam als Nächstes?`:'Welche Karte hast du gezogen?'}</p>
     <div class="cards">${[200,300,400,500,600].map(b=>`<button data-a="card" data-v="b${b}"><span class="sm">Bonus</span><br>${b}</button>`).join('')}</div>
